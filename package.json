@@ -1,10 +1,13 @@
 {
-  "name": "love-meter",
-  "version": "1.0.0",
-  "description": "Cosmic love calculator with serverless backend",
+  "name": "crushcache",
+  "version": "1.1.0",
+  "description": "FLAMES-style love calculator with Netlify Functions backend and GitHub Pages browser-only demo",
   "main": "index.html",
   "scripts": {
-    "build": "echo 'No build step required'"
+    "build": "echo 'No build step required'",
+    "build:pages": "node tools/build-pages.mjs",
+    "check": "node tools/check.mjs",
+    "test": "node --test test/flames.test.mjs test/submit-love.test.mjs test/build-pages.test.mjs"
   },
   "engines": {
     "node": ">=18.0.0"

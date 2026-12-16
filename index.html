@@ -3,6 +3,7 @@
 <head>
   <meta charset="UTF-8">
   <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=yes">
+  <meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline' https://fonts.googleapis.com; font-src 'self' https://fonts.gstatic.com; img-src 'self' https://images.unsplash.com data:; connect-src 'self'; object-src 'none'; base-uri 'self'; form-action 'self';">
   <!-- Open Graph / WhatsApp Preview -->
   <meta property="og:title" content="💖 Cosmic Love Meter | How Much Does Your Crush Love You?">
   <meta property="og:description" content="Enter your name and your crush's name to discover your true flame connection. Get a magical love percentage based on FLAMES + cosmic energy!">
@@ -12,7 +13,7 @@
   <meta property="og:url" content="https://crushcache.netlify.app">
   <meta property="og:type" content="website">
   <meta name="twitter:card" content="summary_large_image">
-  <title>💖 LoveLeak – Love Meter</title>
+  <title>💖 CrushCache – Love Meter</title>
   <link href="https://fonts.googleapis.com/css2?family=Inter:opsz,wght@14..32,300;14..32,500;14..32,600;14..32,700&family=Playfair+Display:ital@0;1&display=swap" rel="stylesheet">
   <style>
     * {
@@ -173,19 +174,38 @@
       border-radius: 40px;
       transition: width 1s cubic-bezier(0.22, 0.97, 0.36, 1);
     }
-    .share-btn {
+    button.share-btn {
       background: #25D366;
       margin-top: 10px;
       padding: 10px;
       border-radius: 60px;
       font-weight: bold;
+      font-size: 1rem;
       cursor: pointer;
       transition: 0.2s;
       color: white;
       text-align: center;
+      box-shadow: none;
     }
-    .share-btn:hover {
+    button.share-btn:hover {
       background: #128C7E;
+      transform: none;
+    }
+    .sparkle-overlay {
+      position: fixed;
+      pointer-events: none;
+      top: 50%;
+      left: 50%;
+      width: 100%;
+      height: 100%;
+      transform: translate(-50%, -50%);
+      z-index: 999;
+      background: radial-gradient(circle, rgba(255,200,220,0.4) 0%, rgba(255,180,200,0) 80%);
+      animation: fadeOutSpark 1s forwards;
+    }
+    @keyframes fadeOutSpark {
+      0% { opacity: 0.7; }
+      100% { opacity: 0; visibility: hidden; }
     }
     .counter {
       font-size: 0.9rem;
@@ -239,17 +259,17 @@
   <div style="text-align: center;"><span class="sub">💘 How much does your crush adore you? 💘</span></div>
 
   <div class="input-group">
-    <label>💖 Your name</label>
-    <input type="text" id="yourName" placeholder="e.g., Sneha" autocomplete="off">
+    <label for="yourName">💖 Your name</label>
+    <input type="text" id="yourName" placeholder="e.g., Sneha" autocomplete="off" maxlength="100" required>
   </div>
   <div class="input-group">
-    <label>💗 Crush's name</label>
-    <input type="text" id="crushName" placeholder="e.g., Rahul" autocomplete="off">
+    <label for="crushName">💗 Crush's name</label>
+    <input type="text" id="crushName" placeholder="e.g., Rahul" autocomplete="off" maxlength="100" required>
   </div>
 
-  <button id="calculateBtn">✨ Reveal the flame ✨</button>
+  <button id="calculateBtn" type="button">✨ Reveal the flame ✨</button>
 
-  <div id="resultArea" class="result-card" style="display: none;">
+  <div id="resultArea" class="result-card" style="display: none;" aria-live="polite">
     <div class="progress-bar"><div class="progress-fill" id="progressFill"></div></div>
     <div><span class="percentage" id="percentageValue">0%</span></div>
     <div class="flame-badge" id="flamesType">❤️‍🔥</div>
@@ -259,222 +279,15 @@
   </div>
 
   <div id="resetContainer" style="margin-top: 12px; text-align: center;">
-    <button id="resetBtn">💫 Try Again</button>
+    <button id="resetBtn" type="button">💫 Try Again</button>
   </div>
   <div id="trending" class="counter" style="margin-top: 12px;">🔥 Trending now: Sneha ❤️ Rahul = 99%</div>
-  <div id="notificationToast" class="toast-msg">✨ Love note saved in the universe ✨</div>
-  <div class="counter" id="totalCounter">🔥 Loading love count...</div>
+  <div id="notificationToast" class="toast-msg" role="status" aria-live="polite">✨ Love note saved in the universe ✨</div>
+  <div class="counter" id="totalCounter" aria-live="polite">🔥 Loading love count...</div>
   <footer>🔮 based on ancient FLAMES & cosmic vibrations • pure heart meter</footer>
 </div>
 
-<script>
-  // ---------- FLAMES & Percentage Logic ----------
-  function computeFlamesCore(nameA, nameB) {
-    let cleanA = nameA.toLowerCase().replace(/[^a-z]/g, '');
-    let cleanB = nameB.toLowerCase().replace(/[^a-z]/g, '');
-    let arrA = cleanA.split('');
-    let arrB = cleanB.split('');
-    for (let i = 0; i < arrA.length; i++) {
-      let foundIndex = arrB.indexOf(arrA[i]);
-      if (foundIndex !== -1) {
-        arrA.splice(i, 1);
-        arrB.splice(foundIndex, 1);
-        i--;
-      }
-    }
-    let totalRemaining = arrA.length + arrB.length;
-    const flamesSeq = ['F', 'L', 'A', 'M', 'E', 'S'];
-    let seq = [...flamesSeq];
-    let pointer = 0;
-    while (seq.length > 1) {
-      pointer = (pointer + totalRemaining - 1) % seq.length;
-      seq.splice(pointer, 1);
-    }
-    const finalLetter = seq[0];
-    const flameMeaning = {
-      'F': 'Friendship', 'L': 'Love', 'A': 'Affection',
-      'M': 'Marriage', 'E': 'Enemy', 'S': 'Sibling'
-    };
-    return {
-      resultWord: flameMeaning[finalLetter] || 'Mystic Bond',
-      flameLetter: finalLetter,
-      remainingCount: totalRemaining
-    };
-  }
-
-  function getLovePercentage(name1, name2) {
-    if (!name1.trim() || !name2.trim()) return 0;
-    const flamesData = computeFlamesCore(name1, name2);
-    const { flameLetter, remainingCount } = flamesData;
-    const baseMap = { 'F':62, 'L':88, 'A':78, 'M':96, 'E':34, 'S':54 };
-    let basePercent = baseMap[flameLetter] || 70;
-    let combined = (name1 + name2).toLowerCase().replace(/\s/g, '');
-    let hash = 0;
-    for (let i = 0; i < combined.length; i++) {
-      hash = ((hash << 5) - hash) + combined.charCodeAt(i);
-      hash |= 0;
-    }
-    let variation = Math.abs(hash % 19) - 9;
-    let countMod = (remainingCount % 13) - 5;
-    let finalPercent = basePercent + variation + countMod;
-    finalPercent = Math.min(99, Math.max(12, finalPercent));
-    return Math.floor(finalPercent);
-  }
-
-  function getMessage(percent) {
-    if (percent >= 95) return "💞 Cosmic soulmates! The universe celebrates you both! 💞";
-    if (percent >= 85) return "🔥 Intense connection! True love blooming like wild roses. 🔥";
-    if (percent >= 70) return "💖 Strong heart vibes! This crush is absolutely real. 💖";
-    if (percent >= 55) return "🍀 Wonderful chemistry! The spark is definitely there. 🍀";
-    if (percent >= 40) return "🌼 Sweet affection! Give it a little time — magic grows. 🌼";
-    if (percent >= 25) return "🌙 A gentle bond. Your stars are learning to dance. 🌙";
-    return "✨ Mysterious vibes! Love works in mysterious ways. ✨";
-  }
-
-  function getPersonality(percent) {
-    if (percent >= 95) return "💞 DANGEROUSLY IN LOVE 💞";
-    if (percent >= 85) return "🔥 SOULMATE VIBES 🔥";
-    if (percent >= 70) return "💖 STRONG ATTRACTION 💖";
-    if (percent >= 55) return "🍀 CONFUSING SIGNALS 🍀";
-    if (percent >= 40) return "🌼 ONE-SIDED ENERGY 👀";
-    return "✨ COSMIC MYSTERY ✨";
-  }
-
-  // ---------- UI Helpers ----------
-  function showToastNotification(msg, duration = 2800) {
-    const toast = document.getElementById('notificationToast');
-    toast.textContent = msg;
-    toast.style.opacity = '1';
-    setTimeout(() => { toast.style.opacity = '0'; }, duration);
-  }
-
-  function saveLastResult(percent, flameWord, personality) {
-    localStorage.setItem('lastLoveResult', JSON.stringify({ percent, flameWord, personality, date: new Date().toISOString() }));
-  }
-
-  function displayLastResult() {
-    const last = localStorage.getItem('lastLoveResult');
-    if (last) {
-      const { percent, flameWord, personality } = JSON.parse(last);
-      showToastNotification(`💖 Your last love score: ${percent}% (${flameWord}) — ${personality}`, 5000);
-    }
-  }
-
-  function createGentleSparkles() {
-    const sparkleDiv = document.createElement('div');
-    sparkleDiv.style.position = 'fixed';
-    sparkleDiv.style.pointerEvents = 'none';
-    sparkleDiv.style.top = '50%';
-    sparkleDiv.style.left = '50%';
-    sparkleDiv.style.width = '100%';
-    sparkleDiv.style.height = '100%';
-    sparkleDiv.style.transform = 'translate(-50%, -50%)';
-    sparkleDiv.style.zIndex = '999';
-    sparkleDiv.style.background = 'radial-gradient(circle, rgba(255,200,220,0.4) 0%, rgba(255,180,200,0) 80%)';
-    sparkleDiv.style.animation = 'fadeOutSpark 1s forwards';
-    document.body.appendChild(sparkleDiv);
-    setTimeout(() => sparkleDiv.remove(), 1000);
-    const styleAnim = document.createElement('style');
-    styleAnim.textContent = `@keyframes fadeOutSpark { 0% { opacity: 0.7; } 100% { opacity: 0; visibility: hidden; } }`;
-    document.head.appendChild(styleAnim);
-    setTimeout(() => styleAnim.remove(), 1200);
-  }
-
-  function addShareButton(percent, yourName, crushName, personality) {
-    const shareContainer = document.getElementById('shareContainer');
-    shareContainer.innerHTML = '';
-    const shareBtn = document.createElement('div');
-    shareBtn.className = 'share-btn';
-    shareBtn.innerHTML = '📲 Share on WhatsApp';
-    const shareText = `${personality} 💖 ${yourName} ❤️ ${crushName} = ${percent}% Love!\n\nTry yours 👇\n${window.location.href}`;
-    shareBtn.onclick = () => {
-      window.open(`https://wa.me/?text=${encodeURIComponent(shareText)}`, '_blank');
-    };
-    shareContainer.appendChild(shareBtn);
-  }
-
-  function resetUI() {
-    document.getElementById('yourName').value = '';
-    document.getElementById('crushName').value = '';
-    document.getElementById('resultArea').style.display = 'none';
-    document.getElementById('shareContainer').innerHTML = '';
-    showToastNotification('✨ Ready for another love test ✨', 2000);
-  }
-
-  // ---------- Backend Communication ----------
-  async function saveToDatabase(yourName, crushName, lovePercent, flameCategory) {
-    if (document.documentElement.dataset.hosting === 'browser-only') {
-      document.getElementById('totalCounter').textContent = 'Browser demo · no submissions collected';
-      return;
-    }
-    try {
-      const response = await fetch('/.netlify/functions/submit-love', {
-        method: 'POST',
-        headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ yourName, crushName, lovePercent, flameCategory }),
-      });
-      const data = await response.json();
-      if (response.ok && data.success) {
-        document.getElementById('totalCounter').innerHTML = `🔥 ${data.total} love tests done 🔥`;
-      } else {
-        document.getElementById('totalCounter').innerHTML = `🔥 Love counter temporarily unavailable 🔥`;
-        if (response.status === 429 && data.error) {
-          showToastNotification(data.error, 4000);
-        }
-      }
-    } catch (err) {
-      console.error('Failed to save:', err);
-      document.getElementById('totalCounter').innerHTML = `🔥 Love counter offline 🔥`;
-    }
-  }
-
-  // ---------- Main Calculation ----------
-  function calculateAndDisplay() {
-    let yourName = document.getElementById('yourName').value.trim();
-    let crushName = document.getElementById('crushName').value.trim();
-
-    const nameRegex = /^[a-zA-Z\u00C0-\u00FF\s]{2,200}$/;
-    if (!nameRegex.test(yourName) || !nameRegex.test(crushName)) {
-      showToastNotification('💘 Please enter real names (2–100 letters, no numbers) 💘', 3000);
-      return;
-    }
-
-    const lovePercent = getLovePercentage(yourName, crushName);
-    const flamesData = computeFlamesCore(yourName, crushName);
-    const flameCategory = flamesData.resultWord;
-    const personality = getPersonality(lovePercent);
-
-    // Update result UI
-    document.getElementById('percentageValue').innerText = `${lovePercent}%`;
-    document.getElementById('flamesType').innerHTML = `❤️‍🔥 ${flameCategory} Bond ❤️‍🔥`;
-    document.getElementById('romanticMsg').innerText = getMessage(lovePercent);
-    document.getElementById('personality').innerText = personality;
-
-    const progressFill = document.getElementById('progressFill');
-    progressFill.style.width = '0%';
-    setTimeout(() => { progressFill.style.width = `${lovePercent}%`; }, 40);
-
-    document.getElementById('resultArea').style.display = 'block';
-    document.getElementById('resultArea').scrollIntoView({ behavior: 'smooth', block: 'nearest' });
-
-    saveLastResult(lovePercent, flameCategory, personality);
-    addShareButton(lovePercent, yourName, crushName, personality);
-    saveToDatabase(yourName, crushName, lovePercent, flameCategory);
-
-    if (lovePercent >= 85) createGentleSparkles();
-  }
-
-  // ---------- Event Listeners ----------
-  document.getElementById('calculateBtn').addEventListener('click', calculateAndDisplay);
-  document.getElementById('resetBtn').addEventListener('click', resetUI);
-  document.querySelectorAll('input').forEach(input => {
-    input.addEventListener('keypress', (e) => { if (e.key === 'Enter') calculateAndDisplay(); });
-  });
-
-  window.onload = () => {
-    displayLastResult();
-    document.getElementById('totalCounter').innerHTML = `🔥 Ready to measure love 🔥`;
-  };
-</script>
+<script src="src/flames.js"></script>
+<script src="src/app.js"></script>
 </body>
 </html>
